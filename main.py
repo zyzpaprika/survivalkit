@@ -1,45 +1,57 @@
+import os
 import streamlit as st
 import google.generativeai as genai
+from dotenv import load_dotenv
 
+# use .env for api
+load_dotenv()
 
-# Streamlit setup
-st.set_page_config(page_title="Hackathon AI App", page_icon="🚀", layout="centered")
+# get api key from .env
+api_key = os.getenv("GOOGLE_API_KEY") 
+if not api_key:
+    st.error("API key not found! Please set GOOGLE_API_KEY in your .env file.")
+    st.stop()
 
-st.title("🚀 Hackathon AI Survival Kit")
-st.write("A quick demo app powered by LLMs")
+# gemini setup
+genai.configure(api_key=api_key)
+model = genai.GenerativeModel("gemini-1.5-flash")
 
-# api key and model
-genai.configure(api_key="AIzaSyBeNqarO8E1O_8SKtqUqeGlhz1kkTQ64H0")
-model = genai.GenerativeModel("gemini-1.5-flash")  
+# streamlit setup
+st.set_page_config(page_title="kit", page_icon="🙈", layout="centered")
 
+st.title("Survival kit 🙈")
+st.write("yappers welcome!")
 
-# app modes
+# modes
 mode = st.sidebar.selectbox(
     "Choose Mode",
     ["Chatbot", "Summarizer", "QnA", "Tutor", "Custom Prompt"]
 )
-#input
-user_input = st.text_area("Enter your text / question:")
 
+# input
+user_input = st.text_area("Enter your text:")
+
+# generate button
 if st.button("Generate Response"):
-    if user_input.strip() != "":
+    if user_input.strip():
         with st.spinner("Thinking..."):
-            
-            # Build prompt depending on mode
+            # depends on mode
             if mode == "Chatbot":
-                prompt = f"You are a helpful chatbot. Answer: {user_input}"
+                prompt = f"You are a helpful chatbot. Answer the following:\n\n{user_input}"
             elif mode == "Summarizer":
-                prompt = f"Summarize this in simple terms:\n\n{user_input}"
+                prompt = f"Summarize this clearly in simple terms:\n\n{user_input}"
             elif mode == "QnA":
                 prompt = f"Answer this question clearly:\n\n{user_input}"
             elif mode == "Tutor":
-                prompt = f"You are a teacher. Explain this concept in simple words:\n\n{user_input}"
+                prompt = f"Teach this concept in simple words with examples:\n\n{user_input}"
             else:
-                prompt = user_input  # freeform
+                prompt = user_input  
 
-            response = model.generate_content(prompt)
-
-        st.subheader("AI Response:")
-        st.write(response.text)
+            try:
+                response = model.generate_content(prompt)
+                st.subheader("AI Response:")
+                st.write(response.text)
+            except Exception as e:
+                st.error(f"Error: {e}")
     else:
-        st.warning("Please enter some text first!")
+        st.warning("Please enter text!")
